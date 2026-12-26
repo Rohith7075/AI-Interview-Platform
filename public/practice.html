@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoundReady • Placement drills</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#101622;color:#eff2ff;font:17px/1.55 system-ui;max-width:850px;padding:5vw 20px}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}
+b{font-size:22px}strong,summary,b{color:#93edd3}small,p{color:#bbc6db}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:40px 0 18px}
+article{margin:24px 0;padding:clamp(16px,4vw,36px);border-radius:22px;background:#1b2435;border:1px solid #344056}
+button,textarea{font:inherit;color:inherit;background:#111a29;border:1px solid #485672;border-radius:12px;padding:9px 16px}
+button,summary{cursor:pointer}button:hover,button:focus-visible{border-color:#93edd3}
+button[aria-pressed=true],#next{background:#93edd3;color:#102921;font-weight:bold}
+textarea{width:100%;resize:vertical;margin:8px 0}progress{width:100%;accent-color:#93edd3;height:9px}
+details{margin-bottom:24px}#clock{font: bold 21px monospace}h2{line-height:1.3}
+</style>
+<header><b>◩ RoundReady</b><small>Rohith Reddy Kankanala</small></header>
+<h1>Placement practice</h1>
+<nav aria-label="Choose a topic"></nav>
+<article>
+<header><strong id="count"></strong><span id="clock"></span></header>
+<progress max="3"></progress>
+<h2></h2>
+<label for="answer">Your answer</label>
+<textarea id="answer" rows="4" placeholder="Explain your approach and give an example."></textarea>
+<details><summary>Check your approach</summary><p id="hint"></p></details>
+<footer><button id="timer">Start 2 min</button><button id="next">Next question →</button></footer>
+</article>
+<footer><small>Answers stay in this tab until you reload or close it.</small><button id="save">Save notes ↓</button></footer>
+<script>
+const topics = {
+ "DSA in C++":[
+ ["How would you count distinct values in every window of size k?","Maintain a frequency map. Remove the outgoing key when its count hits zero. Add the incoming value and report the map size. With unordered_map this takes expected O(n) time and O(k) space."],
+ ["How do you find the lower median of a sliding window with duplicates?","Keep two multisets in sorted order across the split. The lower half holds ceil(k/2) values. Its maximum is the answer. Erase one occurrence by iterator and rebalance in O(log k)."],
+ ["How can you test every internal index for equal XOR on both sides in two passes?","Compute the total XOR. The sides cancel exactly when the total equals the current element. Skip both endpoints in the second pass. This uses O(1) extra space."]],
+ "Java OOP":[
+ ["What runs when a parent reference calls an overridden method on a child object?","The runtime object selects the overridden instance method. Contrast this with overload selection at compile time and static method hiding."],
+ ["When would you use an interface for an interview scoring service?","Define a scoring contract that a test double and a live service can both implement. Inject the chosen implementation into the caller."],
+ ["Why might a Swing app freeze during a network call?","A long operation blocks the event dispatch thread. Use SwingWorker for background work and update components in done()."]],
+ "Project review":[
+ ["Trace a request to create a new interview in this app.","Agent.tsx passes user details to a Vapi workflow. The workflow must send the role and other inputs to /api/vapi/generate. The handler requests questions from Gemini and writes them to Firestore."],
+ ["Which parts can you demo if a voice service is unavailable?","This drill runs locally with a fixed bank, timer and notes export. Live voice sessions need Vapi. Explain which features you tested."],
+ ["How would you test the feedback screen?","Cover successful feedback, an empty transcript, a delayed response and a failed write. Describe the expected UI for each and distinguish planned tests from completed ones."]]
+};
+const el=s=>document.querySelector(s), notes={}, positions={};
+let topic, index, interval, end;
+function reset(){
+ clearInterval(interval); el('#clock').textContent='02:00'; el('#timer').textContent='Start 2 min';
+}
+function show(t,i){
+ reset(); topic=t; index=positions[t]=i;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===t));
+ el('#count').textContent='QUESTION '+(i+1)+' / 3';
+ el('progress').value=i+1;
+ el('h2').textContent=topics[t][i][0]; el('#hint').textContent=topics[t][i][1];
+ el('details').open=false; el('#answer').value=notes[t+i]||'';
+ el('#next').textContent=i===2?'Back to first ↻':'Next question →';
+}
+for(const t of Object.keys(topics)){
+ const b=document.createElement('button'); b.textContent=t;
+ b.onclick=()=>show(t,positions[t]||0); el('nav').append(b);
+}
+el('#answer').oninput=e=>notes[topic+index]=e.target.value;
+el('#next').onclick=()=>show(topic,(index+1)%3);
+el('#timer').onclick=()=>{
+ if(el('#timer').textContent==='Reset timer')return reset();
+ end=Date.now()+120000; el('#timer').textContent='Reset timer';
+ interval=setInterval(()=>{
+ const s=Math.max(0,Math.ceil((end-Date.now())/1000));
+ el('#clock').textContent=[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');
+ if(!s){clearInterval(interval);el('#timer').textContent='Start 2 min'}
+ },250);
+};
+el('#save').onclick=()=>{
+ const lines=['RoundReady | Placement notes'];
+ for(const [t,qs] of Object.entries(topics)){
+ lines.push(t); qs.forEach(([q,h],i)=>lines.push(q+'\n'+(notes[t+i]||'Unanswered')+'\nReview: '+h));
+ }
+ const a=document.createElement('a');a.download='RoundReady-notes.txt';
+ a.href=URL.createObjectURL(new Blob([lines.join('\n\n')],{type:'text/plain'}));a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+show(Object.keys(topics)[0],0);
+</script></html>
